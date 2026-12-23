@@ -41,8 +41,10 @@ window.CHART = (function () {
   const charts = new Map();
 
   /**
-   * opts: x, xName, series [{ name, values, color, width, dots }], xFormat, xCell, yFormat, yTick, tipTitle, height,
-   *       marks [{ x, label }], level { y, label }, table (false: no table below), shade (index of the series whose gain and loss area is tinted), label
+   * opts: x, xName, xTicks, xFormat, xCell, yFormat, yTick, tipTitle, height, label (text for screen readers),
+   *       series [{ name, values, color, width, dots, tip }]: null in values leaves a gap, tip holds other values for tooltip and table,
+   *       context [values]: thin grey lines in the background, marks [{ x, label }], level { y, label },
+   *       shade: index of the series whose gain and loss area is tinted, table: false for no table below, zero: false for an axis without zero
    */
   function line(box, opts) {
     charts.set(box, opts);
@@ -64,15 +66,17 @@ window.CHART = (function () {
     const picks = [...new Set(Array.from({ length: rows + 1 }, (_, i) => Math.round((i * n) / rows)))];
     more.lastChild.replaceChildren(el("table", {},
       el("thead", {}, el("tr", {}, [o.xName, ...o.series.map((s) => s.name)].map((name) => el("th", { class: "num", scope: "col" }, name)))),
-      el("tbody", {}, picks.map((i) => el("tr", {}, el("td", { class: "num" }, (o.xCell || o.xFormat)(o.x[i])), o.series.map((s) => el("td", { class: "num" }, o.yFormat(s.values[i]))))))));
+      el("tbody", {}, picks.map((i) => el("tr", {}, el("td", { class: "num" }, (o.xCell || o.xFormat)(o.x[i])), o.series.map((s) => el("td", { class: "num" }, s.values[i] == null ? "–" : o.yFormat((s.tip || s.values)[i]))))))));
   }
 
   function draw(box) {
     const o = charts.get(box), W = box.clientWidth;
     if (!W) return; // the chapter is hidden, drawn again when it opens
     const HT = o.height || 300, m = { l: 62, r: 16, t: 26, b: 28 };
-    const all = o.series.flatMap((s) => s.values).concat(o.level ? [o.level.y] : []);
-    let min = Math.min(...all), max = Math.max(...all);
+    let min = o.level ? o.level.y : Infinity, max = o.level ? o.level.y : -Infinity;
+    for (const values of [...o.series.map((s) => s.values), ...(o.context || [])]) {
+      for (const v of values) if (v != null) { min = Math.min(min, v); max = Math.max(max, v); }
+    }
     if (o.zero !== false) { min = Math.min(min, 0); max = Math.max(max, 0); }
     if (max - min < 1e-9) max = min + 1;
     const dy = step(max - min, 5), y0 = Math.floor(min / dy + 1e-9) * dy, y1 = Math.ceil(max / dy - 1e-9) * dy;
@@ -85,13 +89,15 @@ window.CHART = (function () {
       root.append(svg("line", { x1: m.l, x2: W - m.r, y1: py(v), y2: py(v), class: zero ? "axis" : "grid" }),
         svg("text", { x: m.l - 10, y: py(v) + 4, "text-anchor": "end" }, o.yTick(zero ? 0 : v, dy)));
     }
-    const dx = step(xb - xa, W < 520 ? 4 : 8);
-    for (let v = Math.ceil(xa / dx) * dx; v <= xb + 1e-9; v += dx) {
+    const dx = step(xb - xa, W < 520 ? 4 : 8), ticks = o.xTicks || [];
+    if (!o.xTicks) for (let v = Math.ceil(xa / dx) * dx; v <= xb + 1e-9; v += dx) ticks.push(v);
+    for (const v of ticks) {
       root.append(svg("line", { x1: px(v), x2: px(v), y1: HT - m.b, y2: HT - m.b + 5, class: "axis" }),
-        svg("text", { x: px(v), y: HT - 7, "text-anchor": "middle" }, o.xFormat(v)));
+        svg("text", { x: Math.min(px(v), W - o.xFormat(v).length * 3.2), y: HT - 7, "text-anchor": "middle" }, o.xFormat(v)));
     }
 
-    const path = (values) => values.map((v, i) => `${i ? "L" : "M"}${px(o.x[i]).toFixed(1)} ${py(v).toFixed(1)}`).join("");
+    const path = (values) => values.map((v, i) => (v == null ? "" : `${i && values[i - 1] != null ? "L" : "M"}${px(o.x[i]).toFixed(1)} ${py(v).toFixed(1)}`)).join("");
+    for (const values of o.context || []) root.append(svg("path", { d: path(values), stroke: "var(--quiet)", "stroke-width": 1, opacity: 0.45, fill: "none" }));
     if (o.shade != null) {
       const id = `clip${++ids}`, zero = py(0), area = `${path(o.series[o.shade].values)}L${px(xb).toFixed(1)} ${zero}L${px(xa).toFixed(1)} ${zero}Z`;
       const defs = svg("defs", {});
@@ -133,8 +139,12 @@ window.CHART = (function () {
       cursor = i;
       for (const a of ["x1", "x2"]) hair.setAttribute(a, px(o.x[i]));
       hair.setAttribute("visibility", "visible");
-      dots.forEach((d, k) => { d.setAttribute("cx", px(o.x[i])); d.setAttribute("cy", py(o.series[k].values[i])); d.setAttribute("visibility", "visible"); });
-      showTip(cx, cy, o.tipTitle(o.x[i]), o.series.map((s) => [s.name, o.yFormat(s.values[i]), s.color]));
+      dots.forEach((d, k) => {
+        const v = o.series[k].values[i];
+        if (v != null) { d.setAttribute("cx", px(o.x[i])); d.setAttribute("cy", py(v)); }
+        d.setAttribute("visibility", v == null ? "hidden" : "visible");
+      });
+      showTip(cx, cy, o.tipTitle(o.x[i]), o.series.filter((s) => s.values[i] != null).map((s) => [s.name, o.yFormat((s.tip || s.values)[i]), s.color]));
     };
     const hide = () => { [hair, ...dots].forEach((n) => n.setAttribute("visibility", "hidden")); hideTip(); };
     box.onpointermove = (e) => {
@@ -151,7 +161,7 @@ window.CHART = (function () {
       if (!move) return;
       e.preventDefault();
       const i = Math.max(0, Math.min(o.x.length - 1, (cursor ?? Math.floor(o.x.length / 2)) + move)), b = box.getBoundingClientRect();
-      show(i, b.left + px(o.x[i]), b.top + py(o.series[0].values[i]));
+      show(i, b.left + px(o.x[i]), b.top + py((o.series.find((s) => s.values[i] != null) || { values: { [i]: 0 } }).values[i]));
     };
   }
 

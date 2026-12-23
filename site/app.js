@@ -45,7 +45,7 @@
       input.min = lo; input.max = hi; input.value = v;
       const at = (x) => Math.max(0, Math.min(1, (x - lo) / (hi - lo)));
       const text = Number.isFinite(v) ? c.show(v) : "–";
-      input.style.cssText = `--z:${at(0)};--v:${at(v) || 0}${lo < 0 ? "" : ";--tick:0px"}`; // mark zero only where the bar can go both ways
+      input.style.cssText = `--z:${lo < 0 ? at(0) : -1};--v:${at(v) || 0}${lo < 0 ? "" : ";--tick:0px"}`; // mark zero only where the bar can go both ways
       out.textContent = text;
       input.setAttribute("aria-valuetext", text);
     });
