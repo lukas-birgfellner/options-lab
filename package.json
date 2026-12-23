@@ -1,0 +1,9 @@
+{
+  "name": "options-lab",
+  "description": "Interactive page that explains option prices, Greeks, implied volatility and strategies",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}

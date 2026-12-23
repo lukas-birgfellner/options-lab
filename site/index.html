@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optionen-Werkstatt · Lukas Birgfellner</title>
+<meta name="title-en" content="Options lab · Lukas Birgfellner">
+<meta name="description" content="Optionen verstehen mit Reglern statt Formeln: Preis, Griechen, implizite Volatilität, Strategien und Übungen mit Lösungsweg.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%232870ed'/%3E%3Ctext x='16' y='21.5' font-family='Segoe UI,Arial,sans-serif' font-size='15' font-weight='700' fill='white' text-anchor='middle'%3ELB%3C/text%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Optionen-Werkstatt · Lukas Birgfellner">
+<meta property="og:description" content="Optionen verstehen, indem man an den Reglern dreht: Preis, Griechen, Volatilität, 13 Strategien und zehn Übungen mit Lösungsweg.">
+<meta property="og:url" content="https://lukas-birgfellner.github.io/options-lab/">
+<meta property="og:image" content="https://lukas-birgfellner.github.io/options-lab/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<script src="i18n.js"></script>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brandmark" href="/"><span class="dot">LB</span>Lukas Birgfellner</a>
+    <nav class="nav" aria-label="Projekte" data-label-en="Projects">
+      <a href="/market-risk-report/" data-en="Risk report">Risikobericht</a>
+      <a href="/options-lab/" aria-current="page" data-en="Options lab">Optionen-Werkstatt</a>
+      <a href="/backtest-validation/" data-en="Strategy validation">Strategieprüfung</a>
+      <a href="/sustainable-finance/">Sustainable Finance</a>
+    </nav>
+  </div>
+</header>
+<section class="hero">
+  <div class="hero-in">
+    <div class="eyebrow" data-en="Options lab">Optionen-Werkstatt</div>
+    <h1 data-en="Understand options by moving the sliders">Optionen verstehen, indem man an den Reglern dreht</h1>
+    <p data-en="What does an option cost, what moves its price, and what can go wrong? Every figure on this page reacts at once, and every sentence explains the figure next to it.">Was kostet eine Option, was bewegt ihren Preis und was kann schiefgehen? Jede Zahl auf dieser Seite reagiert sofort, und jeder Satz erklärt die Zahl daneben.</p>
+  </div>
+</section>
+<main>
+  <div class="tabs" role="tablist" id="tabs" aria-label="Kapitel" data-label-en="Chapters">
+    <button role="tab" id="tab-option" aria-controls="option" data-en="1 · One option">1 · Eine Option</button>
+    <button role="tab" id="tab-volatility" aria-controls="volatility" data-en="2 · Volatility">2 · Volatilität</button>
+    <button role="tab" id="tab-strategies" aria-controls="strategies" data-en="3 · Strategies">3 · Strategien</button>
+    <button role="tab" id="tab-exercises" aria-controls="exercises" data-en="4 · Exercises">4 · Übungen</button>
+  </div>
+
+  <!-- 1 One option -->
+  <section role="tabpanel" id="option" aria-labelledby="tab-option">
+    <div class="grid2 inputs-left">
+      <div class="card">
+        <h2 data-en="Your option">Deine Option</h2>
+        <p class="sub" data-en="A call is the right to buy a share at the strike. A put is the right to sell it.">Ein Call ist das Recht, eine Aktie zum Ausübungspreis zu kaufen. Ein Put ist das Recht, sie zu verkaufen.</p>
+        <div class="seg" id="type" role="group" aria-label="Call oder Put" data-label-en="Call or put"></div>
+        <div id="option-sliders" class="sliders"></div>
+        <p class="note-box" id="moneyness" aria-live="polite"></p>
+        <div class="row" id="presets"></div>
+      </div>
+      <div class="card">
+        <h2 data-en="What it costs">Was sie kostet</h2>
+        <div id="price"></div>
+        <div class="legend"><span><i style="background:var(--series-1)"></i><b data-en="Value today">Wert heute</b></span><span><i style="background:var(--series-2)"></i><b data-en="Value at expiry">Wert am Laufzeitende</b></span></div>
+        <div class="chart" id="value-chart" tabindex="0" role="img"></div>
+        <p class="hint" data-en="The gap between the two lines is the time value. It melts away until expiry.">Der Abstand zwischen den beiden Linien ist der Zeitwert. Er schmilzt bis zum Laufzeitende weg.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-en="What moves the price: the Greeks">Was den Preis bewegt: die Griechen</h2>
+      <div class="greeks" id="greeks"></div>
+    </div>
+    <div class="card">
+      <h2 data-en="Explaining profit and loss">Gewinn und Verlust erklären</h2>
+      <p class="sub" data-en="Risk managers do this every day: the Greeks should explain why a position gained or lost. For small moves this works well, for large ones less so.">Im Risikomanagement passiert das jeden Tag: Die Griechen sollen erklären, warum eine Position gewonnen oder verloren hat. Bei kleinen Bewegungen klappt das gut, bei großen weniger.</p>
+      <div class="grid2 inputs-left bare">
+        <div id="change-sliders" class="sliders"></div>
+        <div id="explain" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 Volatility -->
+  <section role="tabpanel" id="volatility" aria-labelledby="tab-volatility" hidden>
+    <div class="grid2 inputs-left">
+      <div class="card">
+        <h2 data-en="From price to volatility">Vom Preis zur Volatilität</h2>
+        <p class="sub" data-en="Price, strike, time and interest rate are known. Volatility is not. So the market price is used to work out which volatility the market expects.">Kurs, Ausübungspreis, Laufzeit und Zins sind bekannt, die Volatilität nicht. Deshalb rechnet man aus dem Marktpreis zurück, welche Schwankung der Markt erwartet.</p>
+        <p id="iv-option"></p>
+        <div id="iv-sliders" class="sliders"></div>
+        <p class="hint" data-en="How the page calculates it: it tries volatilities until the model price equals the market price.">So rechnet die Seite: Sie probiert Volatilitäten durch, bis der Modellpreis dem Marktpreis entspricht.</p>
+        <p class="note-box" data-en="Implied volatility makes options comparable. A price of €3 says little, 35% volatility says that the market expects large moves.">Die implizite Volatilität macht Optionen vergleichbar. Ein Preis von 3 € sagt wenig, eine Volatilität von 35 % sagt: Der Markt rechnet mit großen Bewegungen.</p>
+      </div>
+      <div class="card">
+        <h2 data-en="What the market expects">Was der Markt erwartet</h2>
+        <div id="iv-result" aria-live="polite"></div>
+        <div class="chart" id="iv-chart" tabindex="0" role="img"></div>
+        <p class="hint" data-en="Price of this option at different volatilities. The higher the expected swing, the more expensive the option.">Preis dieser Option bei verschiedenen Volatilitäten. Je größer die erwartete Schwankung, desto teurer die Option.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-en="Not every strike has the same volatility">Nicht jeder Ausübungspreis hat dieselbe Volatilität</h2>
+      <p class="sub" data-en="If the model were right, every price would give the same volatility. In equity markets, options with a low strike are more expensive: many investors buy protection against a crash, and sharp falls are more frequent than the model assumes.">Wäre das Modell richtig, käme aus jedem Preis dieselbe Volatilität heraus. An Aktienmärkten sind Optionen mit tiefem Ausübungspreis aber teurer: Viele Anleger kaufen Schutz vor einem Absturz, und starke Kursrückgänge sind häufiger, als das Modell annimmt.</p>
+      <div class="grid2 inputs-left bare">
+        <div class="tablewrap"><table id="smile-table"></table></div>
+        <div>
+          <div class="chart" id="smile-chart" tabindex="0" role="img"></div>
+          <p class="note-box" id="smile-note"></p>
+        </div>
+      </div>
+      <p class="hint" data-en="Example prices for a share at €100, 90 days to expiry and an interest rate of 2%. For each strike the page uses the option that is not in the money.">Beispielpreise für eine Aktie bei 100 €, 90 Tage Laufzeit und 2 % Zins. Je Ausübungspreis wird die Option verwendet, die nicht im Geld ist.</p>
+    </div>
+  </section>
+
+  <!-- 3 Strategies -->
+  <section role="tabpanel" id="strategies" aria-labelledby="tab-strategies" hidden>
+    <div class="card picker" id="picker"></div>
+    <div class="grid2 inputs-left">
+      <div class="card">
+        <h2 id="strategy-name"></h2>
+        <p id="strategy-idea"></p>
+        <p class="warn-box" id="strategy-risk"></p>
+        <h3 data-en="Parts (100 shares each)">Bausteine (je 100 Aktien)</h3>
+        <div class="tablewrap"><table id="legs"></table></div>
+        <h3 data-en="Market">Markt</h3>
+        <div id="strategy-sliders" class="sliders"></div>
+      </div>
+      <div class="card">
+        <h2 data-en="Profit and loss">Gewinn und Verlust</h2>
+        <div class="figures" id="figures" aria-live="polite"></div>
+        <p class="hint" data-en="A high chance of profit is not an advantage in itself. At fair prices, gains and losses cancel out on average.">Eine hohe Gewinnchance ist noch kein Vorteil. Zu fairen Preisen gleichen sich Gewinne und Verluste im Durchschnitt aus.</p>
+        <div class="legend"><span><i style="background:var(--series-1)"></i><b data-en="Today">Heute</b></span><span><i style="background:var(--series-2)"></i><b data-en="At expiry">Am Laufzeitende</b></span></div>
+        <div class="chart" id="strategy-chart" tabindex="0" role="img"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-en="What if?">Was wäre, wenn?</h2>
+      <p class="sub" data-en="Profit or loss of the position in euro if price and volatility, or price and time, change together. Blue is a gain, red a loss.">Gewinn oder Verlust der Position in Euro, wenn sich Kurs und Volatilität oder Kurs und Zeit gemeinsam ändern. Blau ist Gewinn, Rot ist Verlust.</p>
+      <div class="filters"><div class="seg" id="matrix-mode" role="group" aria-label="Zweite Achse" data-label-en="Second axis"></div></div>
+      <div class="tablewrap"><table class="matrix" id="matrix"></table></div>
+    </div>
+  </section>
+
+  <!-- 4 Exercises -->
+  <section role="tabpanel" id="exercises" aria-labelledby="tab-exercises" hidden>
+    <div class="card">
+      <h2 data-en="Ten exercises with worked solutions">Zehn Übungen mit Lösungsweg</h2>
+      <p class="sub" data-en="The figures are drawn at random. You can repeat every exercise with new figures.">Die Zahlen werden zufällig gezogen. Jede Übung lässt sich mit neuen Zahlen wiederholen.</p>
+      <div class="row" id="exercise-list"></div>
+      <div class="exercise" id="exercise"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 data-en="Model and limits">Modell und Grenzen</h2>
+    <ul class="summary">
+      <li data-en="Prices follow the Black-Scholes-Merton model for European options with constant volatility and a continuous dividend yield. Early exercise is calculated with a binomial tree.">Die Preise folgen dem Modell von Black, Scholes und Merton für europäische Optionen mit konstanter Volatilität und laufender Dividendenrendite. Die vorzeitige Ausübung rechnet ein Binomialbaum.</li>
+      <li data-en="Real markets jump, volatility changes with strike and time, and trading costs money. The model knows none of that.">Echte Märkte springen, die Volatilität ändert sich mit Ausübungspreis und Laufzeit, und Handeln kostet Geld. Das Modell kennt nichts davon.</li>
+      <li data-en="Probabilities are risk-neutral. They contain no view on whether the price will rise or fall.">Wahrscheinlichkeiten sind risikoneutral. Sie enthalten keine Meinung darüber, ob der Kurs steigt oder fällt.</li>
+      <li data-en="All prices on this page are invented examples. This is teaching material, not investment advice.">Alle Kurse auf dieser Seite sind erfundene Beispiele. Das ist Lehrmaterial, keine Anlageberatung.</li>
+    </ul>
+    <p class="row"><a class="btn small" href="https://github.com/lukas-birgfellner/options-lab" data-en="Code and tests on GitHub">Code und Tests auf GitHub</a></p>
+  </section>
+</main>
+<footer class="sitefoot">
+  <p data-en="Everything is calculated in your browser. No data are sent or stored. Built with AI support (Claude Code), checked against textbook examples.">Alles wird im Browser berechnet. Es werden keine Daten gesendet oder gespeichert. Mit KI-Unterstützung gebaut (Claude Code), geprüft an Lehrbuchbeispielen.</p>
+</footer>
+<div id="tip" role="status"></div>
+<script src="engine.js"></script>
+<script src="content.js"></script>
+<script src="chart.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
